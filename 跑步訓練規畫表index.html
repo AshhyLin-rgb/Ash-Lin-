@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>訓練計畫表</title>
+    <style>
+        :root {
+            --bg-color: #0a0a0a;
+            --card-bg: #141414;
+            --text-main: #ffffff;
+            --text-muted: #666666;
+            --brand-green: #2ecc71;
+            --modal-bg: #1a1a1a;
+            --input-bg: #242424;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            padding: 20px;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        /* Header 樣式 */
+        .header {
+            margin-bottom: 30px;
+            margin-top: 10px;
+        }
+        .header-title-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+        }
+        .header-subtitle {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 4px;
+        }
+        .header-title {
+            font-size: 26px;
+            font-weight: bold;
+        }
+        .stats {
+            display: flex;
+            gap: 15px;
+            font-size: 13px;
+        }
+        .stat-item {
+            text-align: right;
+        }
+        .stat-num {
+            font-size: 22px;
+            font-weight: bold;
+            color: #00d2ff;
+        }
+        .stat-num.week {
+            color: var(--brand-green);
+        }
+        .stat-unit {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-left: 2px;
+        }
+        .stat-label {
+            font-size: 10px;
+            color: var(--text-muted);
+            display: block;
+            margin-top: -2px;
+        }
+
+        /* 月份標題 */
+        .month-title {
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-bottom: 15px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #222;
+            letter-spacing: 1px;
+        }
+
+        /* 課表卡片列表 */
+        .schedule-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            padding: 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .card:active {
+            background-color: #1c1c1c;
+        }
+
+        .card-left {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .card-date {
+            text-align: center;
+            min-width: 35px;
+        }
+        .date-w {
+            font-size: 15px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+        .date-d {
+            font-size: 11px;
+            color: #444;
+            margin-top: 2px;
+        }
+
+        .card-info-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        .card-info-desc {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        /* 圓圈打卡狀態 */
+        .check-circle {
+            width: 26px;
+            height: 26px;
+            border: 2px solid #333;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+        .card.completed .check-circle {
+            border-color: var(--brand-green);
+            background-color: var(--brand-green);
+        }
+        .card.completed .check-circle::after {
+            content: "✓";
+            color: #000;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        .card.completed .card-info-title {
+            color: var(--text-muted);
+            text-decoration: line-through;
+        }
+
+        /* 彈窗 Modal 樣式 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0,0,0,0.7);
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            z-index: 1000;
+        }
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-content {
+            background-color: var(--modal-bg);
+            width: 100%;
+            max-width: 500px;
+            border-top-left-radius: 24px;
+            border-top-right-radius: 24px;
+            padding: 24px;
+            transform: translateY(100%);
+            transition: transform 0.3s cubic-bezier(0.1, 0.76, 0.55, 0.94);
+        }
+        .modal-overlay.active .modal-content {
+            transform: translateY(0);
+        }
+
+        .modal-header {
+            margin-bottom: 20px;
+        }
+        .modal-date {
+            font-size: 13px;
+            color: var(--brand-green);
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+        .modal-title {
+            font-size: 22px;
+            font-weight: bold;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            display: block;
+            margin-bottom: 8px;
+            letter-spacing: 0.5px;
+        }
+        .form-input {
+            width: 100%;
+            background-color: var(--input-bg);
+            border: 1px solid #333;
+            border-radius: 10px;
+            padding: 14px;
+            color: #fff;
+            font-size: 15px;
+            outline: none;
+        }
+        .form-input:focus {
+            border-color: #555;
+        }
+
+        .btn-submit {
+            width: 100%;
+            background-color: var(--brand-green);
+            color: #000;
+            border: none;
+            border-radius: 12px;
+            padding: 14px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .btn-cancel {
+            width: 100%;
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 14px;
+            cursor: pointer;
+            text-align: center;
+            padding: 5px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <p class="header-subtitle">TRAINING LOG</p>
+        <div class="header-title-container">
+            <h1 class="header-title">訓練計畫表</h1>
+            <div class="stats">
+                <div class="stat-item">
+                    <div><span class="stat-num" id="total-km">0</span><span class="stat-unit">km</span></div>
+                    <span class="stat-label">本月累積</span>
+                </div>
+                <div class="stat-item">
+                    <div><span class="stat-num week" id="done-count">0</span><span class="stat-unit" style="color:var(--text-muted)">/ 7</span></div>
+                    <span class="stat-label">本週完成</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="month-title">2026 ・ 五月</div>
+
+    <div class="schedule-list" id="schedule-list">
+        </div>
+
+    <div class="modal-overlay" id="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-date" id="modal-date-text">四曜日 ・ 5/21</div>
+                <div class="modal-title" id="modal-title-text">Zone2</div>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">實際距離 (KM)</label>
+                <input type="text" class="form-input" id="input-distance" placeholder="例如: 8~10km">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">備註 (選填)</label>
+                <input type="text" class="form-input" id="input-note" placeholder="感覺如何？">
+            </div>
+
+            <button class="btn-submit" id="btn-save">✓ 完成打卡</button>
+            <button class="btn-cancel" id="btn-close">取消</button>
+        </div>
+    </div>
+
+    <script>
+        // 1. 定義課表數據 (完全對照你的圖片內容)
+        const initialTasks = [
+            { id: 1, day: "四", date: "5/21", fullDay: "四曜日", title: "Zone2", desc: "8~10km" },
+            { id: 2, day: "五", date: "5/22", fullDay: "五曜日", title: "恢復跑 + strides", desc: "5~6km" },
+            { id: 3, day: "六", date: "5/23", fullDay: "六曜日", title: "LSD 長距離", desc: "14~18km" },
+            { id: 4, day: "日", date: "5/24", fullDay: "日曜日", title: "單車 / 登山 / 完全休息", desc: "放鬆身心" },
+            { id: 5, day: "一", date: "5/25", fullDay: "一曜日", title: "恢復 Zone2", desc: "6~8km" },
+            { id: 6, day: "二", date: "5/26", fullDay: "二曜日", title: "品質課 (tempo/interval)", desc: "8~10km" },
+            { id: 7, day: "三", date: "5/27", fullDay: "三曜日", title: "休息 / 重訓 / 游泳", desc: "肌力與恢復" }
+        ];
+
+        // 從本地儲存載入紀錄，若無則初始化
+        let userRecords = JSON.parse(localStorage.getItem('run_logs')) || {};
+        let currentTargetId = null;
+
+        // Dom 元素
+        const listContainer = document.getElementById('schedule-list');
+        const modal = document.getElementById('modal-overlay');
+        const modalDateText = document.getElementById('modal-date-text');
+        const modalTitleText = document.getElementById('modal-title-text');
+        const inputDistance = document.getElementById('input-distance');
+        const inputNote = document.getElementById('input-note');
+
+        // 2. 渲染主介面卡片
+        function renderCards() {
+            listContainer.innerHTML = '';
+            let totalKm = 0;
+            let doneCount = 0;
+
+            initialTasks.forEach(task => {
+                const record = userRecords[task.id];
+                const isCompleted = !!record;
+                
+                if (isCompleted) {
+                    doneCount++;
+                    // 簡單解析填入的公里數數字用作加總（例如輸入 "8km" 或 "8" 抓出 8）
+                    const num = parseFloat(record.distance);
+                    if (!isNaN(num)) totalKm += num;
+                }
+
+                const card = document.createElement('div');
+                card.className = `card ${isCompleted ? 'completed' : ''}`;
+                card.innerHTML = `
+                    <div class="card-left">
+                        <div class="card-date">
+                            <div class="date-w">${task.day}</div>
+                            <div class="date-d">${task.date}</div>
+                        </div>
+                        <div>
+                            <div class="card-info-title">${task.title}</div>
+                            <div class="card-info-desc">${isCompleted ? '實際: ' + record.distance : task.desc}</div>
+                        </div>
+                    </div>
+                    <div class="check-circle"></div>
+                `;
+
+                // 點擊卡片彈出視窗
+                card.addEventListener('click', () => openModal(task));
+                listContainer.appendChild(card);
+            });
+
+            // 更新上方儀表板數據
+            document.getElementById('total-km').innerText = totalKm.toFixed(1).replace('.0', '');
+            document.getElementById('done-count').innerText = doneCount;
+        }
+
+        // 3. 彈窗控制
+        function openModal(task) {
+            currentTargetId = task.id;
+            modalDateText.innerText = `${task.fullDay} ・ ${task.date}`;
+            modalTitleText.innerText = task.title;
+            
+            // 如果之前填過，預設帶入舊資料
+            if (userRecords[task.id]) {
+                inputDistance.value = userRecords[task.id].distance;
+                inputNote.value = userRecords[task.id].note;
+            } else {
+                inputDistance.value = task.desc; // 預設帶入建議距離
+                inputNote.value = '';
+            }
+            
+            modal.classList.add('active');
+        }
+
+        function closeModal() {
+            modal.classList.remove('active');
+        }
+
+        // 4. 儲存打卡資料
+        document.getElementById('btn-save').addEventListener('click', () => {
+            if (currentTargetId) {
+                userRecords[currentTargetId] = {
+                    distance: inputDistance.value || "已完成",
+                    note: inputNote.value
+                };
+                localStorage.setItem('run_logs', JSON.stringify(userRecords));
+                renderCards();
+                closeModal();
+            }
+        });
+
+        // 點擊取消與背景關閉彈窗
+        document.getElementById('btn-close').addEventListener('click', closeModal);
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal();
+        });
+
+        // 初始執行
+        renderCards();
+    </script>
+</body>
+</html>
